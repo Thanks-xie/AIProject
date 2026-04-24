@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>液态围棋</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <svg class="filters" aria-hidden="true" width="0" height="0">
+    <defs>
+      <filter id="gooey">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="8" result="blur"></feGaussianBlur>
+        <feColorMatrix in="blur" mode="matrix" values="
+          1 0 0 0 0
+          0 1 0 0 0
+          0 0 1 0 0
+          0 0 0 18 -7" result="goo">
+        </feColorMatrix>
+        <feBlend in="SourceGraphic" in2="goo"></feBlend>
+      </filter>
+    </defs>
+  </svg>
+  <div class="page-shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Liquid Go</p>
+        <h1>液态围棋</h1>
+        <p class="hero-copy">遵循围棋规则的流体化棋盘。相邻棋子彼此融合，被完全围住的棋群会像融化一样被对方同化。</p>
+      </div>
+      <div class="hero-actions">
+        <div class="size-switch" aria-label="棋盘尺寸">
+          <button type="button" class="size-btn" data-size="9">9 路</button>
+          <button type="button" class="size-btn" data-size="13">13 路</button>
+          <button type="button" class="size-btn active" data-size="19">19 路</button>
+        </div>
+        <button id="rulesBtn" class="secondary-btn">围棋规则</button>
+        <button id="restartBtn" class="primary-btn">重新开始</button>
+        <button id="passBtn" class="secondary-btn">虚手</button>
+        <button id="undoBtn" class="secondary-btn">悔棋</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="board-panel">
+        <div class="board-head">
+          <div>
+            <p class="section-label">对局状态</p>
+            <h2 id="turnText">黑子落子</h2>
+          </div>
+          <div id="statusBadge" class="status-badge black">执黑先行</div>
+        </div>
+
+        <div class="board-wrap">
+          <div class="board-frame"></div>
+          <div id="board" class="board" aria-label="围棋棋盘"></div>
+          <div id="piecesLayer" class="pieces-layer"></div>
+        </div>
+
+        <div class="board-footer">
+          <div class="legend-item">
+            <span class="legend-dot black"></span>
+            <span>黑棋：<strong id="blackCount">0</strong></span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-dot white"></span>
+            <span>白棋：<strong id="whiteCount">0</strong></span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-dot neutral"></span>
+            <span>手数：<strong id="moveCount">0</strong></span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="side-panel">
+        <section class="info-card">
+          <p class="section-label">实时胜率</p>
+          <div class="winrate">
+            <div class="winrate-bar">
+              <div id="blackWinrateBar" class="bar black"></div>
+              <div id="whiteWinrateBar" class="bar white"></div>
+            </div>
+            <div class="winrate-values">
+              <div>
+                <span>黑</span>
+                <strong id="blackWinrate">50%</strong>
+              </div>
+              <div>
+                <span>白</span>
+                <strong id="whiteWinrate">50%</strong>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="info-card">
+          <p class="section-label">对局记录</p>
+          <div class="replay-actions">
+            <button id="replayPrevBtn" class="secondary-btn replay-btn">上一步</button>
+            <button id="replayNextBtn" class="secondary-btn replay-btn">下一步</button>
+            <button id="replayLiveBtn" class="secondary-btn replay-btn">回到实战</button>
+          </div>
+          <ol id="moveHistory" class="history-list"></ol>
+        </section>
+
+        <section class="info-card final-card">
+          <p class="section-label">终局信息</p>
+          <div id="resultSummary" class="result-summary">对局进行中。连续两次虚手后会自动判定结果。</div>
+          <div id="finalBoard" class="final-board"></div>
+          <button id="exportSgfBtn" class="primary-btn export-btn">导出 SGF</button>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <div id="rulesModal" class="modal hidden" aria-hidden="true">
+    <div id="rulesBackdrop" class="modal-backdrop"></div>
+    <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+      <div class="modal-head">
+        <div>
+          <p class="section-label">Chinese Rules</p>
+          <h2 id="rulesTitle">中国围棋规则</h2>
+        </div>
+        <button id="closeRulesBtn" class="secondary-btn modal-close" type="button">关闭</button>
+      </div>
+      <div class="rules-content">
+        <p>1. 黑先白后，双方轮流在棋盘交叉点落子，落子后棋子一般不可移动。</p>
+        <p>2. 棋子的“气”是与它上下左右直接相邻的空点。相连同色棋子共享气。</p>
+        <p>3. 当一块棋的所有气都被对方占满时，这块棋被提掉，离开棋盘。</p>
+        <p>4. 不允许下“自杀棋”，也就是落子后己方整块棋没有气，且没有同时提掉对方棋子的着法。</p>
+        <p>5. 为避免循环，禁止形成与之前完全相同的局面。本页面按这一原则限制重复局面。</p>
+        <p>6. 对局中可以选择虚手；双方连续两次虚手后终局。</p>
+        <p>7. 中国围棋通常采用数子法计算胜负：己方活棋和己方所围空点都计入总数，白棋另有贴目。</p>
+        <p>8. 本页演示使用简化估值与贴目展示实时胜率，终局说明也按中国围棋思路给出结果。</p>
+      </div>
+    </section>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
